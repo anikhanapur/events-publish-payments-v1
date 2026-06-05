@@ -6,6 +6,7 @@ using OpenTelemetry.Trace;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
+using System.Threading.RateLimiting;
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
@@ -35,33 +36,43 @@ try
             .AddRuntimeInstrumentation()
             .AddPrometheusExporter());
 
-    // Rate limiting — in-memory, no Redis
+    // Rate limiting — per-IP partitioned sliding window (no Redis required at this scale)
     builder.Services.AddRateLimiter(opts =>
     {
-        opts.AddSlidingWindowLimiter("public-exhibitions", o =>
-        {
-            o.PermitLimit = 300;
-            o.Window = TimeSpan.FromMinutes(1);
-            o.SegmentsPerWindow = 6;
-        });
-        opts.AddSlidingWindowLimiter("graphql-search", o =>
-        {
-            o.PermitLimit = 60;
-            o.Window = TimeSpan.FromMinutes(1);
-            o.SegmentsPerWindow = 6;
-        });
-        opts.AddSlidingWindowLimiter("admin-api", o =>
-        {
-            o.PermitLimit = 120;
-            o.Window = TimeSpan.FromMinutes(1);
-            o.SegmentsPerWindow = 6;
-        });
-        opts.AddSlidingWindowLimiter("media-upload", o =>
-        {
-            o.PermitLimit = 20;
-            o.Window = TimeSpan.FromMinutes(1);
-            o.SegmentsPerWindow = 6;
-        });
+        static string IpKey(HttpContext ctx) =>
+            ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        opts.AddPolicy("public-exhibitions", ctx =>
+            RateLimitPartition.GetSlidingWindowLimiter(IpKey(ctx), _ =>
+                new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = 300, Window = TimeSpan.FromMinutes(1),
+                    SegmentsPerWindow = 6, QueueLimit = 0
+                }));
+
+        opts.AddPolicy("graphql-search", ctx =>
+            RateLimitPartition.GetSlidingWindowLimiter(IpKey(ctx), _ =>
+                new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = 60, Window = TimeSpan.FromMinutes(1),
+                    SegmentsPerWindow = 6, QueueLimit = 0
+                }));
+
+        opts.AddPolicy("admin-api", ctx =>
+            RateLimitPartition.GetSlidingWindowLimiter(IpKey(ctx), _ =>
+                new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = 120, Window = TimeSpan.FromMinutes(1),
+                    SegmentsPerWindow = 6, QueueLimit = 0
+                }));
+
+        opts.AddPolicy("media-upload", ctx =>
+            RateLimitPartition.GetSlidingWindowLimiter(IpKey(ctx), _ =>
+                new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = 20, Window = TimeSpan.FromMinutes(1),
+                    SegmentsPerWindow = 6, QueueLimit = 0
+                }));
     });
 
     // CORS
@@ -90,6 +101,8 @@ try
 
     var app = builder.Build();
 
+    // HTTPS terminated at Nginx; no UseHttpsRedirection inside the container.
+    // In prod, Nginx enforces TLS and sends X-Forwarded-Proto. Add HSTS there.
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseSerilogRequestLogging();
