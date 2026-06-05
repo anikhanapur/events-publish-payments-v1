@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/API.Host/">
+    <Project Path="src/API.Host/ExhibitionPlatform.API.Host.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Exhibitions/">
+    <Project Path="src/Modules/Exhibitions/ExhibitionPlatform.Modules.Exhibitions.csproj" />
+  </Folder>
+  <Folder Name="/src/SharedKernel/">
+    <Project Path="src/SharedKernel/ExhibitionPlatform.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/Exhibitions.IntegrationTests/">
+    <Project Path="tests/Exhibitions.IntegrationTests/ExhibitionPlatform.Modules.Exhibitions.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Exhibitions.UnitTests/">
+    <Project Path="tests/Exhibitions.UnitTests/ExhibitionPlatform.Modules.Exhibitions.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Shared.TestInfrastructure/">
+    <Project Path="tests/Shared.TestInfrastructure/ExhibitionPlatform.Shared.TestInfrastructure.csproj" />
+  </Folder>
+</Solution>

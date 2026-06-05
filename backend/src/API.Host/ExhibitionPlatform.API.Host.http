@@ -1,0 +1,6 @@
+@ExhibitionPlatform.API.Host_HostAddress = http://localhost:5057
+
+GET {{ExhibitionPlatform.API.Host_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
