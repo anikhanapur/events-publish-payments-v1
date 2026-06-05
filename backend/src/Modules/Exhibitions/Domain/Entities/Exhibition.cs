@@ -14,6 +14,7 @@ public class Exhibition : AuditableEntity
     public string? AboutSubject { get; private set; }
     public string? EditionNumber { get; private set; }
     public string IndustrySector { get; private set; } = null!;
+    public Guid? IndustrySectorId { get; private set; }
     public int? ExpectedExhibitorsCount { get; private set; }
     public int? ParticipatingCountriesCount { get; private set; }
     public string VenueName { get; private set; } = null!;

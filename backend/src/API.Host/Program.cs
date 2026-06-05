@@ -1,4 +1,5 @@
 using ExhibitionPlatform.API.Host.Middleware;
+using ExhibitionPlatform.Modules.Exhibitions;
 using Microsoft.AspNetCore.RateLimiting;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -90,14 +91,18 @@ try
         opts.AssumeDefaultVersionWhenUnspecified = true;
     });
 
+    // Exhibitions module
+    builder.Services.AddExhibitionsModule(builder.Configuration);
+
     // Controllers
     builder.Services.AddControllers();
 
     // OpenAPI
     builder.Services.AddOpenApi();
 
-    // Health checks (DbContext check added in Task 5 when module is wired)
-    builder.Services.AddHealthChecks();
+    // Health checks
+    builder.Services.AddHealthChecks()
+        .AddDbContextCheck<ExhibitionPlatform.Modules.Exhibitions.Infrastructure.Persistence.ExhibitionsDbContext>();
 
     var app = builder.Build();
 
